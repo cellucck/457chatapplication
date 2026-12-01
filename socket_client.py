@@ -1,28 +1,46 @@
-#2 - Client initiates a connection
-
-import socket 
+import socket
 import threading
 
-HOST = "127.0.0.1"
-PORT = 65431
+HEADER = 64  # Demands that the first message from a client is 64 bytes
+SERVER = "127.0.0.1"
+PORT = 5050
+FORMAT = 'utf-8'
+DISCONNECT_MESSAGE = "disconnect"
 
 
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect((SERVER, PORT))
 
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-    s.connect((HOST, PORT))
+CONNECTED = True
+
+def handle_message():
+    while CONNECTED:
+        incoming_message = client.recv(2048).decode(FORMAT)
+        print(incoming_message)
+
+def send(msg):
+    message = msg.encode(FORMAT) # Encodes message from string to bytes
+    msg_length = len(message)
+
+    # Find and pad length of message we want to send
+    send_length = str(msg_length).encode(FORMAT)  
+    send_length += b' '*(HEADER - len(send_length))
+    client.send(send_length)
+    client.send(message)
+    #print(client.recv(2048).decode(FORMAT))  # Receives any messages back from the client
 
 
-#3 - Data is exchanged   
-    def send(server):
-        done = False
-        while done is False:
-            message = input('You: ')
-            bytes_message = message.encode('utf-8')
-            server.sendall(bytes_message)
-
-    threading.Thread(target=send, args=(s, )).start()
-    data = s.recv(1024)
-    print(f'\nServer: {data.decode('utf-8')}')
+while CONNECTED:
+    thread = threading.Thread(target=handle_message)
+    thread.start()
+    message = input()
+    if message != DISCONNECT_MESSAGE:
+        send_thread = threading.Thread(target=send, args=(message, ))
+        send_thread.start()
+    else:
+        send_thread = threading.Thread(target=send, args=(message, ))
+        send_thread.start()
+        CONNECTED = False
 
 
 

@@ -1,49 +1,74 @@
-import socket 
+import socket
 import threading
 
-#1 - Sever sets up a listening socket
+HEADER = 64  # Demands that the first message from a client is 64 bytes
+PORT = 5050
+SERVER = "127.0.0.1"
+FORMAT = 'utf-8'
+DISCONNECT_MESSAGE = "disconnect"
 
-#local host - a reference to the computer this is running on
-HOST = "127.0.0.1"
-
-#any number larger than 1023
-PORT = 65431
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind((SERVER, PORT))
 
 
 
-#creates the listening socket
-with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+MESSAGES = []
+CLIENTS = {}
+
+
+
+def broadcast_message(addr, msg):
+    addresses = CLIENTS.keys()
+    for address in addresses:
+        if address != addr:
+            connection = CLIENTS[address]
+            connection.send((f"[FROM {addr}]: {msg}").encode(FORMAT))
+
+
+
+def handle_client(conn, addr):
     '''
-    creates the listening socket, don't need s.close() because python
-    will do it automatically
-    args:
-    socket.AF_INET - version four internet addresses
-    socket.SOCK_STREAM - TCP socket streams
+    Runs in indiviudal threads, one for each client
     '''
-    #binds the socket to a specific host/port
-    s.bind((HOST, PORT))
+    print(f"[NEW CONNECTION] {addr} connected.")
+    connected = True
+    while connected:
+        # Receives message signifying the incoming message length
+        msg_length = conn.recv(HEADER).decode(FORMAT)
+        #broadcast_thread = threading.Thread(target=broadcast_message)
+        #broadcast_thread.start()
+        # If msg_length is not None --> only want real messages interpreted
+        if msg_length:
+            msg_length = int(msg_length)  # Length of incoming message (bytes)
+            msg = conn.recv(msg_length).decode(FORMAT)
+            if msg != DISCONNECT_MESSAGE:
+                broadcast_message(addr, msg)
+                print(f"[{addr}] {msg}")
+            #conn.send((f"[ECHO] {msg} was received").encode(FORMAT))
+            if msg == DISCONNECT_MESSAGE:
+                connected = False         # Ends the connection loop
+                del CLIENTS[addr]
 
-    #listen for a connection
-    s.listen()
 
-    #blocks remaining action until a connection is requested
-    conn, addr = s.accept()
-    #conn - a new socket object used to send/receive data on this connection
-    #addr - internet address of the client
+    # Formally Closes the connection
+    conn.close()
+
+def start():
+    '''
+    Handle new connections and distribute to communication handler
+    '''
+    server.listen()
+    print(f"[LISTENING] Server is listening on {SERVER}")
+    while True:
+        conn, addr = server.accept()  # Code waits on this line until it gets a new connection
+
+        # Pass new connection as a thread to handle_client()
+        CLIENTS[addr] = conn
+        thread = threading.Thread(target=handle_client, args=(conn, addr))
+        thread.start()
+        print(f"[ACTIVE CONNECTIONS] {threading.active_count() - 1}")
 
 
-# 3 - Data is exchanged
-    with conn:
-        print(f'Connected by {addr}')
-        def recv(connection):
-            done = False
-            while done is False:
-                data = connection.recv(1024)
-                print(f'\nUser: {data.decode('utf-8')}')
-        
-        threading.Thread(target=recv, args=(conn, )).start()
+print("[Starting] server is starting...")
+start()
 
-        message = input('You: ')
-        conn.sendall(message.encode('utf-8'))
-
-        
