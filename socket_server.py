@@ -3,7 +3,7 @@ import threading
 
 HEADER = 64  # Demands that the first message from a client is 64 bytes
 PORT = 5050
-SERVER = "127.0.0.1"
+SERVER = socket.gethostbyname(socket.gethostname())
 FORMAT = 'utf-8'
 DISCONNECT_MESSAGE = "disconnect"
 
