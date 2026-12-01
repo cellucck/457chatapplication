@@ -7,3 +7,5 @@ To run this, you just need a computer with at least 3 terminals open. Do the fol
   -   to the rest of the clients.
  
 - To end any individual connection, just type "disconnect" in the terminal prompt space
+
+- **Note:** Currently the python files have one IP address hard coded into the code, but you can change this to your IP address or use socket.gethostbyname(socket.gethostname()) to have it apply to your machine.
